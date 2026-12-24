@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<title>Fen Bilimleri 3 Testi</title>
+<meta name="claude:search" content="3. sınıf Fen Bilimleri için basitleştirilmiş 12 soruluk, iki şıklı, süreli tekrar testi. Resimli sorular, doğruda yeşil tik, yanlışta çarpı, ileri geri okları.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);--bg:#cfeaf7;--card:#fff;--ink:#17324d;--a:#ffd45c;--b:#ffb3a1;--ok:#8fdc97;--no:#d92d35;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#10273b;--card:#1b3a55;--ink:#f1f8ff;--a:#7a5b00;--b:#8c3f30;--ok:#1f6b32;--no:#ff6b70;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#10273b;--card:#1b3a55;--ink:#f1f8ff;--a:#7a5b00;--b:#8c3f30;--ok:#1f6b32;--no:#ff6b70;color-scheme:dark}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Baloo 2',system-ui,sans-serif;text-align:center}
+main{max-width:640px;margin:auto;padding:16px}
+.card{background:var(--card);border-radius:28px;padding:18px;position:relative}
+#unit{font-size:1.05rem;display:flex;justify-content:space-between;gap:8px;margin-bottom:8px}
+#bar{height:14px;border-radius:9px;background:var(--bg);overflow:hidden}
+#fill{height:100%;background:#2f9e6e}
+#pic{font-size:clamp(4.5rem,24vw,8rem);line-height:1.35}
+h1{font-size:clamp(1.5rem,6vw,2.1rem);line-height:1.25;margin:4px 0 16px}
+button{font:inherit;font-weight:800;color:var(--ink);border:3px solid var(--ink);border-radius:20px;cursor:pointer;background:var(--a)}
+button:focus-visible{outline:4px solid #2f7de1;outline-offset:3px}
+.opt{display:block;width:100%;min-height:72px;margin-top:12px;font-size:1.45rem;padding:8px}
+.opt+.opt{background:var(--b)}
+.opt.ok{background:var(--ok)}
+.opt.no{opacity:.5}
+.big{font-size:1.5rem;padding:10px 32px;margin-top:8px}
+#x{position:absolute;inset:0;display:none;place-items:center;font-size:12rem;color:var(--no);pointer-events:none}
+#x.show{display:grid}
+#x.tick{color:#1e9e3e}
+#msg{min-height:2em;font-size:1.3rem;margin-top:10px}
+#nav{display:flex;justify-content:space-between;margin-top:8px}
+#nav button{font-size:2rem;line-height:1.2;min-width:96px;background:var(--card)}
+#nav button:disabled{opacity:.3;cursor:default}
+#pic svg{width:min(70%,240px);display:block;margin:12px auto}
+[hidden]{display:none!important}
+</style></head><body>
+<main><div class="card">
+<div id="unit" hidden><span id="uname"></span><span id="info"></span></div>
+<div id="bar" hidden><div id="fill"></div></div>
+<div id="pic">🔬</div>
+<h1 id="q">Fen Bilimleri Testi</h1>
+<div id="opts"></div>
+<div id="msg" role="status">12 soru. Her soru 15 saniye.</div>
+<button class="big" id="go">Başla</button>
+<div id="nav" hidden><button id="prev" aria-label="Önceki soru">⬅</button><button id="next" aria-label="Sonraki soru">➡</button></div>
+<div id="x" aria-hidden="true">✖</div>
+</div></main>
+<script>
+const U=["Bilimsel Keşif","Canlılar Dünyası","Yer Bilimciler"];
+const Q=[
+[0,"👀","Ne ile görürüz?","Göz","Kulak"],
+[0,"👂","Ne ile duyarız?","Kulak","Burun"],
+[0,"🔍","Küçük şeyi ne büyütür?","Büyüteç","Kaşık"],
+[0,"📏","Boyumuzu ne ile ölçeriz?","Metre","Saat"],
+[1,"🌳","Ağaç canlı mı?","Evet, canlı","Hayır, cansız"],
+[1,"🌻","Çiçeğe ne gerekir?","Su","Oyuncak"],
+[1,"🍄","Bu nedir?","Mantar","Balık"],
+[1,"🐣","Civciv büyüyünce ne olur?","Tavuk","Kedi"],
+[2,"tas","Bu nedir?","Taş","Yaprak"],
+[2,"⛏️","Maden nereden çıkar?","Yerin altından","Buluttan"],
+[2,"💍","Altın nedir?","Maden","Bitki"],
+[2,"🦴","Fosil nedir?","Eski canlı izi","Yeni oyuncak"]];
+const SVG={tas:'<svg viewBox="0 0 200 130" role="img" aria-label="Taş"><path d="M14 112L34 56 82 18l60 12 44 48-8 34z" fill="#8d9298" stroke="#41464c" stroke-width="6" stroke-linejoin="round"/><path d="M34 56l52 20 56-46M86 76l-12 36" fill="none" stroke="#41464c" stroke-width="4"/></svg>'};
+let i=0,left=15,timer,next,locked=true,r=[];
+const $=id=>document.getElementById(id);
+let flashT;
+function flash(ok){const x=$('x');clearTimeout(flashT);x.textContent=ok?'✔':'✖';x.className=ok?'show tick':'show';flashT=setTimeout(()=>x.className='',900);}
+
+function start(){
+  clearInterval(timer);left=15;locked=false;$('go').hidden=true;$('msg').textContent='';
+  $('opts').querySelectorAll('button').forEach(b=>{b.disabled=false;b.className='opt'});
+  draw();
+  timer=setInterval(()=>{left--;draw();if(left<=0){
+    clearInterval(timer);locked=true;r[i]??=false;
+    $('msg').textContent='⏰ Süre bitti!';
+    $('go').textContent='Tekrar dene';$('go').hidden=false;}},1000);
+}
+function draw(){
+  $('info').textContent=`Soru ${i+1}/12, ⏱️ ${left} sn`;
+  $('fill').style.width=left/15*100+'%';
+}
+function show(){
+  const [u,p,q,d,y]=Q[i];clearTimeout(next);
+  $('nav').hidden=false;$('prev').disabled=i===0;
+  $('unit').hidden=$('bar').hidden=false;
+  $('uname').textContent=U[u];if(SVG[p])$('pic').innerHTML=SVG[p];else $('pic').textContent=p;
+  $('q').textContent=q;
+  $('opts').innerHTML='';
+  (Math.random()<.5?[d,y]:[y,d]).forEach(t=>{
+    const b=document.createElement('button');b.className='opt';b.textContent=t;
+    b.onclick=()=>pick(b,t===d);$('opts').append(b);
+  });
+  start();
+}
+function pick(b,right){
+  if(locked)return;
+  if(right){
+    locked=true;clearInterval(timer);r[i]??=true;
+    b.classList.add('ok');flash(true);$('msg').textContent='🌟 Aferin!';
+    next=setTimeout(()=>go(1),1200);
+  }else{
+    r[i]??=false;b.classList.add('no');b.disabled=true;
+    $('msg').textContent='Tekrar dene!';
+    flash(false);
+  }
+}
+function go(step){
+  clearTimeout(next);clearInterval(timer);i+=step;
+  i<Q.length?show():end();
+}
+$('prev').onclick=()=>go(-1);
+$('next').onclick=()=>go(1);
+function end(){
+  $('nav').hidden=true;
+  $('unit').hidden=$('bar').hidden=true;$('opts').innerHTML='';
+  $('pic').textContent='🏆';$('q').textContent='Tebrikler, bitirdin!';
+  $('msg').textContent=`İlk denemede ${r.filter(Boolean).length}/12 doğru.`;
+  $('go').textContent='Yeniden oyna';$('go').hidden=false;
+}
+$('go').onclick=()=>{
+  if($('go').textContent==='Tekrar dene')start();
+  else{i=0;r=[];show();}
+};
+</script></body></html>
